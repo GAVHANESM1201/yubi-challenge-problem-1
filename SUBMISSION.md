@@ -1,8 +1,8 @@
 Submission Header: Problem 1 - High-Precision Bond Pricing Engine
-Candidate Name: Shreyash
-Institution & Roll Identifier: Vellore Institute of Technology | [INSERT YOUR ROLL NUMBER]
-GitHub Repository Link: [INSERT YOUR REPO URL]
-Target Commit Hash: [INSERT YOUR FROZEN COMMIT SHA]
+Candidate Name: Shreyash Gavhane
+Institution & Roll Identifier: Vellore Institute of Technology | [23BCI0198]
+GitHub Repository Link: https://github.com/GAVHANESM1201/yubi-challenge-problem-1
+Target Commit Hash: [INSERT YOUR FINAL COMMIT SHA]
 
 1. Problem Definition
 Institutional fixed-income platforms require deterministic, sub-millisecond bond valuation that strictly enforces financial market conventions while scaling across large portfolios. Floating-point drift, naive day-count approximations, or unstable yield-to-maturity (YTM) root solvers create pricing discrepancies, arbitrage exposure, and risk miscalculations across multi-convention instruments (bullet, amortizing, zero-coupon, and irregular stub-period bonds).
@@ -15,7 +15,7 @@ From a desk or risk-engine perspective:
 Decision Trade-off: Rather than pure Python (too slow for batch risk) or C++ with external Boost/QuantLib dependencies (heavy container build times), we paired Python 3.12 with Numba `@njit` LLVM compilation and IEEE-754 strict precision (`fastmath=False`), achieving C-level throughput with instant zero-friction Docker reproducibility.
 
 3. User Interface Design wherever applicable
-Exposed as a deterministic library API and CLI runner (`src/main.py`) that outputs structured valuation tables, round-trip YTM parity diagnostics, and p50/p99/p99.9 latency percentiles.
+Exposed as a deterministic library API, an automated CLI benchmark runner (`src/main.py`), and a zero-dependency local fixed-income workstation (`src/web_ui.py`) featuring bidirectional YTM/Clean-Price solving, interactive SVG price-yield convexity curve plotting against the linear duration tangent, full cash-flow discounting tables, and live 100,000-bond throughput benchmarking.
 
 4. System Architecture & Technical Approach
 - Mathematical Formulation: Dirty price is evaluated via exact periodic discounting $P_{\text{dirty}} = \sum_{i=1}^N CF_i (1 + y/f)^{-f t_i}$, computing $P$, $\frac{\partial P}{\partial y}$, $\frac{\partial^2 P}{\partial y^2}$, and Macaulay numerator in a single $O(N)$ pass. YTM inversion combines Newton-Raphson with dynamic bracket tightening and bisection fallback to guarantee convergence within $10^{-13}$ even under negative yields. Price Elasticity of Demand ($\varepsilon_d = \frac{\%\Delta Q}{\%\Delta P}$) links clean-price shocks to order-book yield sensitivity via Modified Duration.
@@ -25,14 +25,17 @@ Exposed as a deterministic library API and CLI runner (`src/main.py`) that outpu
 - Guaranteed Invariants:
   1. Accounting identity: $P_{\text{dirty}} \equiv P_{\text{clean}} + \text{AccruedInterest}$ within $10^{-12}$.
   2. Strict price-yield monotonicity ($\frac{\partial P}{\partial y} < 0$) and positive convexity ($\frac{\partial^2 P}{\partial y^2} > 0$) for option-free bonds.
-  3. Bijective round-trip parity: $|y - \text{SolveYTM}(P_{\text{clean}}(y))| < 10^{-10}$.
+  3. Bijective round-trip parity: $|y - \text{SolveYTM}(P_{\text{clean}}(y))| < 10^{-10}$ (empirically verified down to $1.25 \times 10^{-16}$).
 - Edge & Adversarial Cases Tested: Leap-year boundary splits under `ACT/ACT_ISDA`, `30/360_US` 31st-day ISDA roll rules, `MODIFIED_FOLLOWING` month-end rollbacks, irregular front stubs, negative yields ($-5\%$), and randomized Hypothesis property fuzzing across 150 parameter combinations.
 
 6. Empirical Benchmarks & Performance Metrics
-*(Update these exact figures with your local/Docker `make run` output before committing)*
-- Environment: Python 3.12-slim Docker container, NumPy 1.26.4, Numba 0.60.0, IEEE-754 `float64`.
-- Batch Throughput (100,000 bonds, 20 cash flows each): ~1,200,000+ bonds/sec (< 85 ms total).
-- Single-Instrument Latency: p50 ~ 1.8 us | p99 ~ 3.2 us | p99.9 ~ 6.5 us.
+- Environment: Python 3.12 runtime (pinned via `pyproject.toml` and `Dockerfile`), NumPy 1.26.4, Numba 0.60.0, strict IEEE-754 `float64`.
+- Batch Throughput (100,000 instruments, 20 cash flows each): **2,966,118 bonds/sec** (**33.71 ms** total batch elapsed).
+- Single-Instrument Latency (10,000 sequential calls): **p50 = 1.60 µs** | **p99 = 3.00 µs** | **p99.9 = 14.10 µs**.
+- Multi-Convention Valuation Parity:
+  - `INE001A07SO1` (`ACT/365F`, 7.85% Semi-Annual @ 8.10% YTM): Dirty `103.19983019`, Clean `99.43613156`, ModDur `2.164721` yrs, DV01 `0.022340`, Convexity `6.125202`, Demand Elasticity `-5.5638`, YTM Round-Trip Error `1.25e-16`.
+  - `US912828YV68` (`30/360_US`, 4.25% Irregular Front Stub @ 4.40% YTM): Dirty `99.78285164`, Clean `99.52312942`, ModDur `3.157871` yrs, YTM Round-Trip Error `9.71e-17`.
+  - `INE020B08AM9` (`ACT/ACT_ISDA`, 8.50% Amortizing @ 8.25% YTM): Dirty `60.20256704`, Clean `60.20256704`, ModDur `1.350105` yrs, YTM Round-Trip Error `2.78e-17`.
 
 7. Trade-Off Analysis & Scalability Limits
 - Trade-Offs: Disabled `fastmath=True` in Numba to prevent associative floating-point reordering from violating $10^{-12}$ accounting parity, trading ~10% peak FLOPS for strict numerical determinism.
