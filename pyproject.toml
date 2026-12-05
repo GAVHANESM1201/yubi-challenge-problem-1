@@ -1,0 +1,15 @@
+[project]
+name = "yubi-bond-pricing-engine"
+version = "1.0.0"
+description = "Deterministic, high-throughput fixed-income pricing and risk engine"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy==1.26.4",
+    "numba==0.60.0",
+    "pytest==8.3.3",
+    "hypothesis==6.115.0"
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
