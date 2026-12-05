@@ -2,7 +2,7 @@ Submission Header: Problem 1 - High-Precision Bond Pricing Engine
 Candidate Name: Shreyash Gavhane
 Institution & Roll Identifier: Vellore Institute of Technology | [23BCI0198]
 GitHub Repository Link: https://github.com/GAVHANESM1201/yubi-challenge-problem-1
-Target Commit Hash: [INSERT YOUR FINAL COMMIT SHA]
+Target Commit Hash: [4028cc9e1f90203d4e70fb010f940a9d7efcaa1b]
 
 1. Problem Definition
 Institutional fixed-income platforms require deterministic, sub-millisecond bond valuation that strictly enforces financial market conventions while scaling across large portfolios. Floating-point drift, naive day-count approximations, or unstable yield-to-maturity (YTM) root solvers create pricing discrepancies, arbitrage exposure, and risk miscalculations across multi-convention instruments (bullet, amortizing, zero-coupon, and irregular stub-period bonds).
